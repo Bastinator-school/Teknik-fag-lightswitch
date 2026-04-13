@@ -11,21 +11,17 @@
 
 bool On_Off = false; //on=true, off=false
 
-void change_button_text(QPushButton& button) {
-    if (button.text() == "Hello world!") {
-        button.setText("It Worked!");
-    } else if (button.text() == "It Worked!") {
-        button.setText("Hello world!");
-    };
-    if (On_Off == false) {
-        button.setStyleSheet("background-color: red;");
-    }
-    if (On_Off == true) {
-        button.setStyleSheet("background-color: green;");
-    }
-};
-int main(int argc, char* argv[]) {
+int main(int argc, char* argv[])
+{
     QApplication a(argc, argv);
+    QPushButton button("Hello world!");
+    button.resize(200, 100);
+    button.setStyleSheet("background-color: yellow;");
+
+
+    auto applyButtonState = [&button]() {
+        button.setStyleSheet(On_Off ? "background-color: green;" : "background-color: red;");
+    };
 
     QBluetoothDeviceDiscoveryAgent deviceDiscoveryAgent;
     QBluetoothServiceDiscoveryAgent serviceDiscoveryAgent;
@@ -37,7 +33,7 @@ int main(int argc, char* argv[]) {
 
     QObject::connect(&deviceDiscoveryAgent, &QBluetoothDeviceDiscoveryAgent::deviceDiscovered,
                      [&](const QBluetoothDeviceInfo& device) {
-        if (device.name() == "HC-05" || device.name() == "HC-5") {
+        if (device.address().toString() == "98:D3:C1:FD:ED:AE") { //|| device.name() == "HC-05" || device.name() == "HC-5") {
             targetAddress = device.address();
             qInfo() << "HC-05 found at" << targetAddress.toString();
             deviceDiscoveryAgent.stop();
@@ -91,18 +87,41 @@ int main(int argc, char* argv[]) {
         qWarning() << "Socket error:" << socket->errorString();
     });
 
+    QObject::connect(socket, &QBluetoothSocket::connected, [socket, &applyButtonState] {
+    if (socket && socket->state() == QBluetoothSocket::SocketState::ConnectedState)
+    {
+        socket->write("2");
+        qInfo() << "sent 2";
 
-    QPushButton button("Hello world!", nullptr);
-    button.resize(200, 100);
-    if (On_Off == false) {
-        button.setStyleSheet("background-color: red;");
+        QObject::connect(socket, &QBluetoothSocket::readyRead, [socket, &applyButtonState]
+        {
+            while (socket->canReadLine()) {
+                QByteArray line = socket->readLine().trimmed();
+                qInfo() << "RX raw:" << line;
+                if (line == "1" || line == "0")
+                {
+                    if (line == "1")
+                    {
+                        On_Off = true;
+                        applyButtonState();
+                    }
+                    if (line == "0")
+                    {
+                        On_Off = false;
+                        applyButtonState();
+                    }
+                    qInfo() << "got status stopping listening";
+                    return;
+                }
+            }
+
+        });
     }
-    if (On_Off == true) {
-        button.setStyleSheet("background-color: green;");
-    }
+});
+
     QObject::connect(&button, &QPushButton::clicked, [&] {
-            change_button_text(button);
             On_Off = !On_Off;
+            applyButtonState();
             if (socket && socket->state() == QBluetoothSocket::SocketState::ConnectedState) {
                 socket->write(On_Off ? "1" : "0");
                 qInfo() << (On_Off ? "Sent: 1" : "Sent: 0");
@@ -114,14 +133,4 @@ int main(int argc, char* argv[]) {
     });
     button.show();
     return QApplication::exec();
-};
-
- void Bluetooth() {};
-
- void on_or_off() {};
-
- void Send_Turn_off() {};
-
- void Send_Turn_on() {
-
 };
