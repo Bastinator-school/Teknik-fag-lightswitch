@@ -14,7 +14,9 @@ find_package(Qt6 COMPONENTS
         Bluetooth
         REQUIRED)
 
-add_executable(QT_test main.cpp)
+add_executable(QT_test main.cpp
+        BluetoothController.h
+        BluetoothController.cpp)
 target_link_libraries(QT_test
         Qt::Core
         Qt::Gui
