@@ -78,6 +78,7 @@ void BluetoothController::onSocketReadyRead()
 
 void BluetoothController::onDeviceDiscovered(const QBluetoothDeviceInfo& device)
 {
+    qInfo() << "Device found" << device.name() << device.address().toString();
     if (device.address().toString() == "98:D3:C1:FD:ED:AE")
     {
         //|| device.name() == "HC-05" || device.name() == "HC-5") {
