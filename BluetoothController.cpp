@@ -52,6 +52,7 @@ void BluetoothController::connect_to_lamp()
 void BluetoothController::onSocketConnected()
 {
     emit connected();
+    qInfo() << "Socket connected.";
 
 }
 
